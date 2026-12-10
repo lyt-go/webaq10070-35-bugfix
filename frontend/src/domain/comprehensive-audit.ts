@@ -71,10 +71,12 @@ export function generateComprehensiveAudit(
   const signFailures = signRows.filter(r => String(r['验证结果'] ?? '') === '未通过').length
   const unsignedArtifacts = artifactRows.length - signedArtifacts
 
-  // 部署就绪状态
-  const productionDeploys = deployRows.filter(r => String(r['部署环境'] ?? '') === '生产环境')
+  // 部署就绪状态：只读取已确认（即本次确实通过批量确认）的部署验证记录，
+  // 未确认、已撤回或批量之后新登记的记录不能作为通过依据。
+  const confirmedDeployRows = deployRows.filter(r => r.status === '已确认')
+  const productionDeploys = confirmedDeployRows.filter(r => String(r['部署环境'] ?? '') === '生产环境')
   const productionPassed = productionDeploys.every(r => String(r['通过标记'] ?? '') === '通过')
-  const stagingDeploys = deployRows.filter(r => String(r['部署环境'] ?? '') === '预发环境')
+  const stagingDeploys = confirmedDeployRows.filter(r => String(r['部署环境'] ?? '') === '预发环境')
   const stagingPassed = stagingDeploys.every(r => String(r['通过标记'] ?? '') === '通过')
 
   // 密钥暴露
@@ -126,7 +128,11 @@ export function generateComprehensiveAudit(
     },
     complianceStatus: { licensesCompliant, licensesNonCompliant, licensesUnderReview },
     buildIntegrity: { signedArtifacts, unsignedArtifacts, signFailures },
-    deploymentReadiness: { productionPassed, stagingPassed, pendingChecks: deployRows.filter(r => r.status === '待确认').length },
+    deploymentReadiness: {
+      productionPassed,
+      stagingPassed,
+      pendingChecks: deployRows.filter(r => r.status === '待确认').length,
+    },
     secretExposure: { totalExposures: secretsRows.length, pendingRemediation, remediated },
     recommendations,
     riskLevel,

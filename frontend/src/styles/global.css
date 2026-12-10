@@ -429,4 +429,20 @@ select { appearance: none; background-image: url("data:image/svg+xml,..."); back
 .build-trace-theme { --accent: #1e40af; --warning: #d97706; --danger: #dc2626; --success: #16a34a; }
 .build-trace-theme .stat-card { border-top-color: var(--accent); }
 .build-trace-theme .btn.primary { background: var(--accent); border-color: var(--accent); }
+/* 批量办理面板 */
+.batch-panel { background: #fff; border: 1px solid var(--border); border-top: 3px solid #708c70; border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+.batch-panel[data-batch-status="interrupted"] { border-top-color: #ca8a04; }
+.batch-panel[data-batch-status="completed"] { border-top-color: #16a34a; }
+.batch-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.batch-head h3 { margin: 0 0 4px; font-size: 15px; }
+.batch-meta { margin: 0; font-size: 13px; color: var(--muted); }
+.batch-warning { margin: 6px 0 0; font-size: 13px; color: #92400e; }
+.batch-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.batch-table { margin-top: 10px; }
+.batch-table td[data-outcome="conflict"],
+.batch-table td[data-outcome="changed"],
+.batch-table td[data-outcome="failed"],
+.batch-table td[data-outcome="missing"] { color: #b45309; font-weight: 600; }
+.batch-table td[data-outcome="confirmed"],
+.batch-table td[data-outcome="already-confirmed"] { color: #15803d; font-weight: 600; }
 /* --- end of global styles --- */

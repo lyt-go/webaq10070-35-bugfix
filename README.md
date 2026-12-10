@@ -70,3 +70,6 @@ npm run build
 - 状态流转由 `local-service.ts` 统一落盘，模块级字段校验和动作规则在
   `frontend/src/domain/<模块>.ts`，共享页面不写业务判断。
 - 想回到初始数据：清掉浏览器里 `build-trace-desk:entries` 这一项，或调用 `resetModule(模块)`。
+- 批量办理的进度保存在 `build-trace-desk:batches`：批量确认与逐条确认走同一条流转（用模块的确认动作，
+  构建产物为「登记产物」），原批范围在开批时固定下来。中断后可在批量办理面板点「继续办理」，
+  已处理结果与原批外新登记的记录都会被区分开；不再需要的批次可「放弃本批」。

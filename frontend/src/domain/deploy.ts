@@ -28,10 +28,11 @@ export function actionTarget(a: string): string | undefined { return ACTION_RULE
 export function domainSnapshot(rows: EntryRow[]) {
   const b = Object.fromEntries(STATUS_ORDER.map(s => [s, rows.filter(r => r.status === s).length]))
   const ed: Record<string, number> = {}; for (const r of rows) { ed[String(r['部署环境'] ?? '未知')] = (ed[String(r['部署环境'] ?? '未知')] || 0) + 1 }
-  const passed = rows.filter(r => String(r['通过标记'] ?? '') === '通过').length
-  const failed = rows.filter(r => String(r['通过标记'] ?? '') === '未通过').length
-  const warned = rows.filter(r => String(r['通过标记'] ?? '') === '警告').length
-  return { module: MODULE, entity: ENTITY, artifact: `${ENTITY}状态记录`, count: rows.length, abnormal: rows.filter(r => r.abnormal).length, byStatus: b, envDist: ed, passed, failed, warned, passRate: rows.length > 0 ? ((passed / rows.length) * 100).toFixed(1) + '%' : '0%' }
+  const verified = verifiedDeployRows(rows)
+  const passed = verified.filter(r => String(r['通过标记'] ?? '') === '通过').length
+  const failed = verified.filter(r => String(r['通过标记'] ?? '') === '未通过').length
+  const warned = verified.filter(r => String(r['通过标记'] ?? '') === '警告').length
+  return { module: MODULE, entity: ENTITY, artifact: `${ENTITY}状态记录`, count: rows.length, abnormal: rows.filter(r => r.abnormal).length, byStatus: b, envDist: ed, passed, failed, warned, passRate: verified.length > 0 ? ((passed / verified.length) * 100).toFixed(1) + '%' : '0%' }
 }
 
 export function deploysByEnv(rows: EntryRow[]): Record<string, number> { const d: Record<string, number> = {}; for (const r of rows) { d[String(r['部署环境'] ?? '未知')] = (d[String(r['部署环境'] ?? '未知')] || 0) + 1 } return d }
@@ -44,9 +45,14 @@ export function checkDeployEnvAgainstConfig(deployEnv: string, configRows: Entry
 // 按验证脚本分组统计
 export function deploysByScript(rows: EntryRow[]): Record<string, number> { const d: Record<string, number> = {}; for (const r of rows) { d[String(r['验证脚本'] ?? '未知')] = (d[String(r['验证脚本'] ?? '未知')] || 0) + 1 } return d }
 
-// 生产环境部署结果统计
+// 下游部署验证只认「已确认」的记录：未确认、已撤回、原批外新登记的都不算通过依据。
+export function verifiedDeployRows(rows: EntryRow[]): EntryRow[] {
+  return rows.filter(r => r.status === '已确认')
+}
+
+// 生产环境部署结果统计（只统计本次确实通过确认的记录）
 export function productionDeployStatus(rows: EntryRow[]): { total: number; passed: number; failed: number; needsAttention: boolean } {
-  const prod = rows.filter(r => String(r['部署环境'] ?? '') === '生产环境')
+  const prod = verifiedDeployRows(rows).filter(r => String(r['部署环境'] ?? '') === '生产环境')
   const passed = prod.filter(r => String(r['通过标记'] ?? '') === '通过').length
   const failed = prod.filter(r => String(r['通过标记'] ?? '') === '未通过').length
   return { total: prod.length, passed, failed, needsAttention: failed > 0 }
@@ -57,9 +63,10 @@ export function deployFrequencyByDate(rows: EntryRow[]): Record<string, number> 
 
 // 部署环境就绪率分析
 export function envReadiness(rows: EntryRow[]): { env: string; deployed: number; passed: number; ready: boolean }[] {
-  const envs = [...new Set(rows.map(r => String(r['部署环境'] ?? '')))]
+  const verified = verifiedDeployRows(rows)
+  const envs = [...new Set(verified.map(r => String(r['部署环境'] ?? '')))]
   return envs.map(env => {
-    const deploys = rows.filter(r => String(r['部署环境'] ?? '') === env)
+    const deploys = verified.filter(r => String(r['部署环境'] ?? '') === env)
     const passed = deploys.filter(r => String(r['通过标记'] ?? '') === '通过').length
     return { env, deployed: deploys.length, passed, ready: deploys.length > 0 && deploys.every(r => String(r['通过标记'] ?? '') === '通过') }
   })
